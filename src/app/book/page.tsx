@@ -192,6 +192,22 @@ export default function BookPage() {
             );
           }
 
+          if (
+            releaseData.confirmed === true ||
+            releaseData.status === "CONFIRMED"
+          ) {
+            setBooking({
+              ...currentBooking,
+              status: "CONFIRMED",
+              paymentStatus: "PAID",
+            });
+
+            setPaymentOrder(undefined);
+            setStatus("confirmed");
+            setError("");
+            return;
+          }
+
           if (releaseData.released === true) {
             setBooking(undefined);
             setPaymentOrder(undefined);
@@ -212,12 +228,21 @@ export default function BookPage() {
               "Payment was not completed. Your temporary slot reservation has been released.",
             );
           } else {
-            setStatus("");
+            setStatus("checking-payment");
 
-            setError(
-              "Your payment status is still being checked. " +
-                "The slot will remain temporarily reserved until verification finishes.",
-            );
+            if (releaseData.status === "PAYMENT_PROCESSING") {
+              setError(
+                "Your UPI payment is still processing. " +
+                  "Please wait for verification. " +
+                  "Do not make another payment.",
+              );
+            } else {
+              setError(
+                "Your booking is still reserved while " +
+                  "the payment status is verified. " +
+                  "Please do not make another payment yet.",
+              );
+            }
           }
         } catch (error) {
           setStatus("");

@@ -54,7 +54,7 @@ export default function AuthPage() {
       </div>
       <div className="card">
         <div className="flex gap-2 border-b border-ink/10 pb-4 text-sm">
-          {(["login", "register", "recover"] as Mode[]).map((item) => <button key={item} type="button" onClick={() => { setMode(item); setError(""); setMessage(""); }} className={`rounded-full px-4 py-2 font-semibold capitalize ${mode === item ? "bg-moss text-white" : "text-ink/60 hover:bg-mist"}`}>{item === "recover" ? "Recover access" : item}</button>)}
+          {(["login", "register"] as Mode[]).map((item) => <button key={item} type="button" onClick={() => { setMode(item); setError(""); setMessage(""); }} className={`rounded-full px-4 py-2 font-semibold capitalize ${mode === item ? "bg-moss text-white" : "text-ink/60 hover:bg-mist"}`}>{item === "recover" ? "Recover access" : item}</button>)}
         </div>
         <form onSubmit={submit} className="pt-6">
           {mode === "register" && <><label className="block text-sm font-semibold" htmlFor="name">Full name</label><input id="name" name="name" required minLength={2} className="mt-2 w-full rounded-xl border border-ink/15 px-4 py-3" /></>}

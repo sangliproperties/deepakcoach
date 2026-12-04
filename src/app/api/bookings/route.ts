@@ -1,5 +1,6 @@
 import { z } from "zod";
-
+import { prisma } from "@/lib/prisma";
+import { lockBookingSlot } from "@/lib/booking-store";
 import { getCurrentUser } from "@/lib/auth";
 
 import {
@@ -125,8 +126,59 @@ export async function POST(request: Request) {
     } catch (error) {
       console.error("Razorpay order creation failed:", error);
 
+      // Only release when no Razorpay order was
+      // successfully attached to this booking.
+      const currentPayment = await prisma.payment.findUnique({
+        where: {
+          bookingId: result.booking.id,
+        },
+      });
+
+      if (
+        currentPayment &&
+        !currentPayment.providerOrderId &&
+        currentPayment.status === "CREATED"
+      ) {
+        await prisma.$transaction(async (tx) => {
+          await lockBookingSlot(tx, result.booking.availabilityId);
+
+          const current = await tx.payment.findUnique({
+            where: {
+              bookingId: result.booking.id,
+            },
+            include: {
+              booking: true,
+            },
+          });
+
+          if (
+            !current ||
+            current.providerOrderId ||
+            current.status !== "CREATED" ||
+            current.booking.status !== "PENDING"
+          ) {
+            return;
+          }
+
+          await tx.payment.update({
+            where: { id: current.id },
+            data: { status: "CANCELLED" },
+          });
+
+          await tx.booking.update({
+            where: { id: result.booking.id },
+            data: {
+              status: "CANCELLED",
+              cancelledAt: new Date(),
+              holdExpiresAt: null,
+            },
+          });
+        });
+      }
+
       return jsonError(
-        "Payment order could not be created. Your booking remains pending; contact support before creating another booking.",
+        "Payment checkout could not be started. " +
+          "Please refresh and try again.",
         502,
       );
     }

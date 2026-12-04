@@ -281,13 +281,19 @@ export async function listDatabaseAvailability() {
     include: {
       bookings: {
         where: {
-          status: {
-            in: ["PENDING", "CONFIRMED"],
-          },
+          OR: [
+            {
+              status: "CONFIRMED",
+            },
+            {
+              status: "PENDING",
+            },
+          ],
         },
-
         select: {
           id: true,
+          status: true,
+          holdExpiresAt: true,
         },
       },
     },
